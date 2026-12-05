@@ -1,9 +1,9 @@
 {
   "pluginId": "neodex.radio",
   "repo": "NDesumeur/neodex-plugin-radio",
-  "version": "1.2.0",
-  "sha256": "dfc3131173e01de668ecb0cdd6640e7aeb462126a23f4f24e868a0ddffdbddba",
-  "approvedAt": "2026-11-24T15:56:19.558Z",
+  "version": "1.3.0",
+  "sha256": "0b928fdbad5f0420b1ade5be128784542e415cfe2a289ddc86999033d38e1951",
+  "approvedAt": "2026-12-05T22:53:34.267Z",
   "neobase": ">=4.0.0",
-  "signature": "E7XVDI2j4j1qf9wzmjRfDbc0GW1WW3/l3lS4WUjHWyVtm2njGbu1ypdVcCQVSpRzfVgsAwzKGmIY62/QXDkhDQ=="
+  "signature": "pywK6O5U3aqoJxot7epg1S3BaW8m8mdtp5hpU/5zUe4XB5hkNtx6LZjmKZq8MVc60vuhcVCHvYZl0fm0cbrXDg=="
 }

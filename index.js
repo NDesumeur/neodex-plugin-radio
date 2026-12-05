@@ -25,6 +25,7 @@ const CSS = `.gMain{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
 .gSide .sysCard{display:flex;flex-direction:column;gap:10px}
 .raList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:18px}
 .appWrap .raList .btn.raCard{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;width:100%;min-width:0;min-height:62px;padding:8px 12px 12px;overflow:hidden;text-align:left}
+.appWrap .raList .btn.raAdo{box-shadow:inset 5px 0 0 #5a8aff} .appWrap .raList .btn.raAdo>span:first-child{color:#9ab8ff}
 .appWrap .raList .btn.raCard:active{padding:12px 12px 8px}
 .raCard>span{max-width:100%;overflow:hidden}
 .appWrap .raList .btn.raCard .pxV{white-space:normal;line-height:16px}
@@ -44,6 +45,36 @@ const RA_ST = [
   ['France Musique', 'https://icecast.radiofrance.fr/francemusique-midfi.mp3', 'Classique', 4], ['Radio Classique', 'https://radioclassique.ice.infomaniak.ch/radioclassique-high.mp3', 'Classique'],
   ['France Musique Baroque', 'https://icecast.radiofrance.fr/francemusiquebaroque-midfi.mp3', 'Classique', 408], ['France Musique Opéra', 'https://icecast.radiofrance.fr/francemusiqueopera-midfi.mp3', 'Classique', 409],
 ];
+// ---- Radio Ado, station du poste : le son est joué par le plugin Radio Ado (sa commande « on », en arrière-plan) ;
+// le titre est calculé ici avec SA grille (copie exacte de celle de Radio Ado : même liste, même heure, même chanson) et sa liste partagée
+const DUREE = 240;
+const hasard = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function ordre(titres, tour) {
+  const a = [...titres].sort((x, y) => x.id < y.id ? -1 : 1), r = hasard(tour * 7919 + 17);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function grille(titres, now = Date.now(), n = 0) {
+  if (!titres.length) return [];
+  const tot = titres.reduce((s, x) => s + (x.d || DUREE), 0) * 1000, out = [];
+  let tour = Math.floor(now / tot), t = tour * tot, a = ordre(titres, tour), i = 0;
+  while (out.length <= n) {
+    if (i === a.length) { tour++; a = ordre(titres, tour); i = 0; }
+    const d = (a[i].d || DUREE) * 1000;
+    if (out.length || now < t + d) out.push({ x: a[i], debut: t, fin: t + d });
+    t += d; i++;
+  }
+  return out;
+}
+// la rose bleue de Radio Ado, posée sur le haut-parleur
+const ROSE = ['......kkkk......', '....kkbBBbkk....', '...kbBbddbBbk...', '..kbBdbBBbdBbk..', '..kBdbBddBbdBk..', '..kbdBdbbdBdbk..', '..kBbdBBBBdbBk..', '...kbBddddBbk...',
+  '....kkbbbbkk....', '......kddk......', '.......kk.......', '.kkk...kk.......', 'kGGgk..kk..kkk..', '.kGgkk.kk.kgGGk.', '..kkk.kgk..kkk..', '.......kk.......'];
+const ROSE_P = { k: '#06051a', b: '#2a5aff', B: '#8ab0ff', d: '#14248a', g: '#1a6a44', G: '#3ac87a' };
+// les couleurs du poste : bois (les stations) ou bleu nuit (Radio Ado)
+const BOIS = { bg: '#1a120a', frame: '#0e0804', wood: '#7a4a26', woodHi: '#9a623a', woodLo: '#5a341a', stripe: '#6e4222', spkB: '#2a1a0e', cloth: '#c8b48a', dot: '#a8946a', dotOn: '#8a7a5a',
+  scrOn: '#1e3a1a', scrOff: '#16221a', txtOn: '#a8f0a0', txtOff: '#5a8a5a', txt2: '#7ac87a', txt2Off: '#4a6a4a', dial: '#e8d8b0', tick: '#5a4a2a', knobB: '#3a2414', knobHi: '#5a3a22', knobDot: '#e8d8b0', label: '#c8a878' };
+const BLEU = { bg: '#05041a', frame: '#03020e', wood: '#1e3aa8', woodHi: '#3a5ad8', woodLo: '#14248a', stripe: '#1a32a0', spkB: '#0a0832', cloth: '#8ab0ff', dot: '#5a7ae8', dotOn: '#2a4ac8',
+  scrOn: '#0c1450', scrOff: '#0a0e36', txtOn: '#dfe8ff', txtOff: '#5a6aa8', txt2: '#9ab8ff', txt2Off: '#4a5a9a', dial: '#c8d8ff', tick: '#2a3a8a', knobB: '#0a0832', knobHi: '#2a3aa0', knobDot: '#dfe8ff', label: '#9ab8ff' };
 /* ---------- l'habillage pixel art, dessiné à la main : police bitmap (accents compris), cadres, boutons, icônes ----------
    Tout est en pixels pleins, agrandis par 2 sans lissage : aucun dégradé, aucune ombre floue. */
 const PXK = (() => {
@@ -82,7 +113,7 @@ const PXK = (() => {
     '←': '..... ..#.. .#... ##### .#... ..#.. .....', '↑': '..#.. .###. #.#.# ..#.. ..#.. ..#.. ..#..', '↓': '..#.. ..#.. ..#.. ..#.. #.#.# .###. ..#..',
     '*': '..... #.#.# .###. ##### .###. #.#.# .....', '[': '## #. #. #. #. #. ##', ']': '## .# .# .# .# .# ##', '|': '# # # # # # #',
     '@': '.###. #...# #.### #.#.# #.### #.... .###.', '€': '..### .#... ####. .#... ####. .#... ..###', '$': '..#.. .#### #.#.. .###. ..#.# ####. ..#..',
-    '°': '.#. #.# .#. ... ... ... ...', '~': '..... ..... .#..# #.##. ..... ..... .....', '♪': '..##. ..#.# ..#.. ..#.. .##.. ###.. .#...',
+    '°': '.#. #.# .#. ... ... ... ...', '~': '..... ..... .#..# #.##. ..... ..... .....', '♪': '..##. ..#.# ..#.. ..#.. .##.. ###.. .#...', '✿': '..... .#.#. ##.## ..#.. ##.## .#.#. .....',
   };
   const ACC = { a: ['..#', '.#.'], g: ['#..', '.#.'], c: ['.#.', '#.#'], d: ['...', '#.#'], t: ['.#.#', '#.#.'], z: ['.#.', '##.'] };  // aigu, grave, circonflexe, tréma, tilde, cédille
   const COMP = { é: 'ea', è: 'eg', ê: 'ec', ë: 'ed', á: 'aa', à: 'ag', â: 'ac', ä: 'ad', í: 'ıa', ì: 'ıg', î: 'ıc', ï: 'ıd', ó: 'oa', ò: 'og', ô: 'oc', ö: 'od',
@@ -384,52 +415,74 @@ export default async function (ctx) {
   $('raSleep').replaceChildren(...[[0, 'jamais'], [15, 'dans 15 min'], [30, 'dans 30 min'], [60, 'dans 1 h'], [90, 'dans 1 h 30']].map(([m, n]) => { const o = el('option', '', n); o.value = m; return o; }));
   const shown = () => S().map((s, i) => i).filter(i => !cfg.genre || (cfg.genre === '★' ? isFav(i) : S()[i][2] === cfg.genre));
   function play(on = !playing) {
+    if (on && adoOn) ado(false);
     playing = on; err = '';
     nowTxt = ''; nowSt = -1; setTimeout(meta, 0);
-    ctx.host.playing?.(on);  // NeoDex garde la radio chargée même onglet fermé
+    ctx.host.playing?.(on);  // tant qu'elle joue, NeoDex ne décharge pas la radio quand son onglet passe en arrière-plan (pluginKeep)
     if (on) { audio.src = S()[cfg.st][1]; loading = true; audio.play().catch(e => { if (playing) { err = 'Station injoignable'; playing = loading = false; render(); } }); }
     else { audio.pause(); audio.removeAttribute('src'); audio.load(); loading = false; }
     render();
   }
   audio.onplaying = () => { loading = false; };
   audio.onerror = () => { if (playing) { err = 'Station injoignable'; playing = loading = false; render(); toast(S()[cfg.st][0] + ' ne répond pas. Essaie une autre station.', true); } };
-  const tune = i => { cfg.st = (i + S().length) % S().length; keep(); if (playing) play(true); else render(); };
+  const tune = i => { const was = playing || adoOn; cfg.st = (i + S().length) % S().length; keep(); if (was) play(true); else render(); };
   function render() {
-    $('raPlay').textContent = playing ? 'COUPER' : 'ÉCOUTER';
+    $('raPlay').textContent = playing || adoOn ? 'COUPER' : 'ÉCOUTER';
     $('raFav').textContent = (isFav(cfg.st) ? '★ ' : '☆ ') + 'FAVORI';
     $('raList').replaceChildren(...shown().map(i => { const st = S()[i], b = el('button', 'btn raCard' + (i === cfg.st ? ' main' : '')); b.append(el('span', '', (isFav(i) ? '★ ' : '') + st[0]), el('span', 'hint', st[4] ? [st[4].c, st[4].g].filter(Boolean).join(' · ') || MONDE : st[2]));
       if (i === nowSt && nowTxt) b.append(el('span', 'hint', '♪ ' + (nowTxt.length > 34 ? nowTxt.slice(0, 33) + '…' : nowTxt))); b.onclick = () => { cfg.st = i; keep(); play(true); }; return b; }));
+    if (adoIn) {
+      const b = el('button', 'btn raCard raAdo' + (adoOn ? ' main' : '')), now = adoNow(); b.append(el('span', '', '✿ Radio Ado'), el('span', 'hint', adoOn && now ? '♪ ' + (now.length > 34 ? now.slice(0, 33) + '…' : now) : "Les chansons d'Ado, en direct"));
+      b.onclick = () => ado(!adoOn); $('raList').prepend(b);
+    }
+  }
+  // Radio Ado installée : une station en tête de la liste, qui joue dans le poste habillé en bleu (NeoDex 3.5.0 et plus, sinon ctx.ui.has manque)
+  let adoIn = false, adoOn = false, adoList = null, adoAt = 0, adoVu = '';
+  const adoCheck = async () => { const v = !!(await ctx.ui.has?.('neodex.radioado').catch(() => false)); if (v !== adoIn) { adoIn = v; if (!v) adoOn = false; render(); } };
+  const adoNow = () => adoList ? grille(adoList)[0]?.x.t || '' : '';
+  async function adoListe() {  // la liste que Radio Ado garde (relue toutes les 10 min) ; refusée ou absente : la station joue quand même, sans titre
+    if (Date.now() - adoAt < 6e5) return; adoAt = Date.now();
+    try { const d = await ctx.data?.get('neodex.radioado'); if (d?.liste?.titres?.length) { adoList = d.liste.titres; render(); } } catch {}
+  }
+  async function ado(on) {
+    if (on && playing) play(false);
+    try { await ctx.commands.run('neodex.radioado:' + (on ? 'on' : 'off')); } catch { if (on) ctx.ui.newTab('plugin:neodex.radioado'); return; }  // NeoDex d'avant 3.5.0 : on ouvre Radio Ado
+    adoOn = on; if (on) adoListe(); render();
   }
   // le poste : bois, haut-parleur, cadran avec l'aiguille, écran avec le nom et le volume
   function draw() {
     g.imageSmoothingEnabled = false; tick++;
     if (sleepAt && Date.now() > sleepAt) { sleepAt = 0; $('raSleep').value = '0'; if (playing) play(false); }
-    px(g, '#1a120a', 0, 0, W, H);
-    px(g, '#0e0804', 14, 10, 212, 104); px(g, '#7a4a26', 16, 12, 208, 98); px(g, '#9a623a', 16, 12, 208, 3); px(g, '#5a341a', 16, 106, 208, 4);
-    for (let y = 18; y < 104; y += 6) px(g, '#6e4222', 18, y, 204, 1);
+    const C = adoOn ? BLEU : BOIS, on = playing && !loading || adoOn;
+    if (adoOn && tick % 60 === 0) { adoListe(); const n = adoNow(); if (n !== adoVu) { adoVu = n; render(); } }
+    px(g, C.bg, 0, 0, W, H);
+    px(g, C.frame, 14, 10, 212, 104); px(g, C.wood, 16, 12, 208, 98); px(g, C.woodHi, 16, 12, 208, 3); px(g, C.woodLo, 16, 106, 208, 4);
+    for (let y = 18; y < 104; y += 6) px(g, C.stripe, 18, y, 204, 1);
     // haut-parleur : la toile bouge un peu avec le son
-    px(g, '#2a1a0e', 24, 20, 84, 82); px(g, '#c8b48a', 26, 22, 80, 78);
-    const amp = playing && !loading ? 1 : 0;
-    for (let y = 24; y < 98; y += 4) for (let x = 28; x < 104; x += 4) { const d = Math.hypot(x - 66, y - 61), pulse = amp && Math.sin(d / 5 - tick / 3) > .6; px(g, pulse ? '#8a7a5a' : '#a8946a', x, y, 2, 2); }
+    px(g, C.spkB, 24, 20, 84, 82); px(g, C.cloth, 26, 22, 80, 78);
+    for (let y = 24; y < 98; y += 4) for (let x = 28; x < 104; x += 4) { const d = Math.hypot(x - 66, y - 61), pulse = on && Math.sin(d / 5 - tick / 3) > .6; px(g, pulse ? C.dotOn : C.dot, x, y, 2, 2); }
+    if (adoOn) { const sw = Math.round(Math.sin(tick / 20) * 1.5); sprite(g, ROSE.map(r => r.replace(/./g, c => c + c)).flatMap(r => [r, r]), 50 + sw, 45, ROSE_P); }  // la fleur, qui se balance
     // l'écran
-    px(g, '#0e0804', 116, 20, 100, 30); px(g, playing ? '#1e3a1a' : '#16221a', 118, 22, 96, 26);
-    const s = S()[cfg.st], name = s[0].length > 16 ? s[0].slice(0, 15) + '…' : s[0];
-    PXK.fill(g, name, 166, 33, playing ? '#a8f0a0' : '#5a8a5a', 1, 'center');
-    const line2 = err || (loading ? 'Connexion…' : playing ? (nowSt === cfg.st && nowTxt ? nowTxt : 'En direct · ' + s[2]) : 'Arrêt'), lw = PXK.layout(line2).w;
-    if (lw <= 92) PXK.fill(g, line2, 166, 45, err ? '#ff8a6a' : playing ? '#7ac87a' : '#4a6a4a', 1, 'center');
-    else { g.save(); g.beginPath(); g.rect(119, 36, 94, 12); g.clip(); PXK.fill(g, line2, 214 - (tick * .5) % (lw + 96), 45, '#7ac87a', 1); g.restore(); }  // trop long : il défile
-    if (playing && !loading && tick % 60 < 30) px(g, '#ff5a3a', 208, 25, 3, 3);
+    px(g, C.frame, 116, 20, 100, 30); px(g, on ? C.scrOn : C.scrOff, 118, 22, 96, 26);
+    const s = S()[cfg.st], nm = adoOn ? 'Radio Ado' : s[0], name = nm.length > 16 ? nm.slice(0, 15) + '…' : nm;
+    PXK.fill(g, name, 166, 33, on ? C.txtOn : C.txtOff, 1, 'center');
+    const line2 = adoOn ? adoNow() || 'En direct · Ado' : err || (loading ? 'Connexion…' : playing ? (nowSt === cfg.st && nowTxt ? nowTxt : 'En direct · ' + s[2]) : 'Arrêt'), lw = PXK.layout(line2).w;
+    if (lw <= 92) PXK.fill(g, line2, 166, 45, err && !adoOn ? '#ff8a6a' : on ? C.txt2 : C.txt2Off, 1, 'center');
+    else { g.save(); g.beginPath(); g.rect(119, 36, 94, 12); g.clip(); PXK.fill(g, line2, 214 - (tick * .5) % (lw + 96), 45, C.txt2, 1); g.restore(); }  // trop long : il défile
+    if (on && tick % 60 < 30) px(g, adoOn ? '#ff3a6a' : '#ff5a3a', 208, 25, 3, 3);
     // le cadran et l'aiguille (la position de la station dans la liste)
-    px(g, '#0e0804', 116, 56, 100, 22); px(g, '#e8d8b0', 118, 58, 96, 18);
-    for (let i = 0; i <= 24; i++) px(g, '#5a4a2a', 120 + i * 4, i % 4 ? 70 : 66, 1, i % 4 ? 4 : 8);
-    { const x = 120 + Math.round(cfg.st / Math.max(1, S().length - 1) * 92); px(g, '#c8302a', x, 59, 1, 16); px(g, '#ff5a3a', x - 1, 59, 3, 2); }
+    px(g, C.frame, 116, 56, 100, 22); px(g, C.dial, 118, 58, 96, 18);
+    for (let i = 0; i <= 24; i++) px(g, C.tick, 120 + i * 4, i % 4 ? 70 : 66, 1, i % 4 ? 4 : 8);
+    if (adoOn) PXK.fill(g, '✿ ADO ✿', 166, 64, '#2a5aff', 1, 'center');  // l'aiguille laisse la place au nom de la station
+    else { const x = 120 + Math.round(cfg.st / Math.max(1, S().length - 1) * 92); px(g, '#c8302a', x, 59, 1, 16); px(g, '#ff5a3a', x - 1, 59, 3, 2); }
     // les boutons : volume et accord
-    for (const [cx, v] of [[136, cfg.vol / 100], [196, cfg.st / Math.max(1, S().length - 1)]]) { px(g, '#0e0804', cx - 9, 84, 18, 18); px(g, '#3a2414', cx - 8, 85, 16, 16); px(g, '#5a3a22', cx - 7, 86, 14, 3); const a = -2.4 + v * 4.8; px(g, '#e8d8b0', cx + Math.sin(a) * 5 - 1, 93 - Math.cos(a) * 5 - 1, 2, 2); }
-    PXK.fill(g, 'VOL', 136, 112, '#c8a878', 1, 'center'); PXK.fill(g, 'STATION', 196, 112, '#c8a878', 1, 'center');
+    for (const [cx, v] of [[136, cfg.vol / 100], [196, adoOn ? 1 : cfg.st / Math.max(1, S().length - 1)]]) { px(g, C.frame, cx - 9, 84, 18, 18); px(g, C.knobB, cx - 8, 85, 16, 16); px(g, C.knobHi, cx - 7, 86, 14, 3); const a = -2.4 + v * 4.8; px(g, C.knobDot, cx + Math.sin(a) * 5 - 1, 93 - Math.cos(a) * 5 - 1, 2, 2); }
+    PXK.fill(g, 'VOL', 136, 112, C.label, 1, 'center'); PXK.fill(g, 'STATION', 196, 112, C.label, 1, 'center');
     if (sleepAt) PXK.fill(g, 'arrêt ' + Math.ceil((sleepAt - Date.now()) / 60000) + ' min', 166, 94, '#e8d8b0', 1, 'center');
-    if (tick % 30 === 0) g.canvas.setAttribute('aria-label', 'Radio : ' + s[0] + ', ' + (err || (loading ? 'connexion' : playing ? 'en direct' : 'arrêt')) + ', volume ' + cfg.vol + '.');
+    if (tick % 30 === 0) g.canvas.setAttribute('aria-label', 'Radio : ' + (adoOn ? 'Radio Ado, en direct' + (adoNow() ? ', ' + adoNow() : '') : s[0] + ', ' + (err || (loading ? 'connexion' : playing ? 'en direct' : 'arrêt'))) + ', volume ' + cfg.vol + '.');
   }
-  $('raPlay').onclick = () => { play(); $('raPlay').blur(); };
+  const toggle = () => adoOn ? ado(false) : play();
+  $('raPlay').onclick = () => { toggle(); $('raPlay').blur(); };
   $('raFav').onclick = () => { if (cfg.st >= RA_ST.length) { const w = S()[cfg.st][4]; w.fav = !w.fav; keep(); return render(); } const i = cfg.favs.indexOf(cfg.st); if (i < 0) cfg.favs.push(cfg.st); else cfg.favs.splice(i, 1); keep(); render(); };
   // ---- les radios du monde : Radio-Browser, les stations qui marchent (vérifiées par l'annuaire), en https (le bac à sable n'accepte que ça), les plus aimées d'abord
   const RB = ['de1', 'nl1', 'at1'].map(h => 'https://' + h + '.api.radio-browser.info/json/stations/search?hidebroken=true&order=votes&reverse=true&limit=60&');
@@ -464,11 +517,11 @@ export default async function (ctx) {
   $('raGenre').onchange = e => { cfg.genre = e.target.value; keep(); render(); };
   $('raSleep').onchange = e => { sleepAt = +e.target.value ? Date.now() + +e.target.value * 60000 : 0; };
   $('raCanvas').onpointerdown = e => { const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
-    if (y > 56 && y < 78 && x > 118 && x < 214) tune(Math.round((x - 120) / 92 * (RA_ST.length - 1))); else play(); };
+    if (y > 56 && y < 78 && x > 118 && x < 214) tune(Math.round((x - 120) / 92 * (RA_ST.length - 1))); else toggle(); };
   document.addEventListener('keydown', e => {
     if (!on() || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
     const k = e.key, list = shown(), at = list.indexOf(cfg.st);
-    if (k === ' ') { e.preventDefault(); play(); }
+    if (k === ' ') { e.preventDefault(); toggle(); }
     else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); const d = k === 'ArrowDown' ? 1 : -1; tune(list.length ? list[((at < 0 ? 0 : at + d) + list.length) % list.length] : cfg.st + d); }
     else if (k === 'f' || k === 'F') $('raFav').click();
     else if (k === '+' || k === '-') { cfg.vol = Math.max(0, Math.min(100, cfg.vol + (k === '+' ? 10 : -10))); audio.volume = cfg.vol / 100; $('raVol').value = cfg.vol; keep(); }
@@ -482,7 +535,9 @@ export default async function (ctx) {
   }
   render();
   let raf = 0; const frame = () => { if (!on()) { raf = 0; return; } raf = requestAnimationFrame(frame); draw(); };
-  ctx.onOpen(() => { g ??= $('raCanvas').getContext('2d'); if (!raf) raf = requestAnimationFrame(frame); });
+  ctx.onOpen(() => { adoCheck(); g ??= $('raCanvas').getContext('2d'); if (!raf) raf = requestAnimationFrame(frame); });
   setInterval(() => { if (sleepAt && Date.now() > sleepAt) { sleepAt = 0; $('raSleep').value = '0'; if (playing) play(false); } }, 30000);  // la minuterie marche aussi onglet caché
-  $('raCanvas').__state = () => ({ playing, loading, err, t: audio.currentTime, st: S()[cfg.st][0], world: cfg.world.length, now: nowSt === cfg.st ? nowTxt : '' });
+  $('raCanvas').__state = () => ({ playing, loading, err, t: audio.currentTime, st: S()[cfg.st][0], world: cfg.world.length, ado: adoIn, adoOn, adoNow: adoNow(), adoList: adoList?.length || 0, now: nowSt === cfg.st ? nowTxt : '' });
+  console.assert(grille([{ id: 'a', d: 100 }, { id: 'b', d: 50 }], 1e6, 3).every((x, i, a) => !i || x.debut === a[i - 1].fin), 'grille Radio Ado');
+  adoCheck();
 }

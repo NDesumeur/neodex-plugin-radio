@@ -1,9 +1,9 @@
 {
   "id": "neodex.radio",
   "name": "Radio",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "NDesumeur",
-  "description": "Les radios web françaises en direct dans un vieux poste en pixel art : France Inter, franceinfo, France Culture, FIP et ses webradios, Mouv', France Musique, RFI, Nova, TSF Jazz, Radio Classique, Oui FM, Skyrock… 26 stations par genre, favoris, volume et minuterie d'arrêt. Le son continue si tu changes d'onglet. Le titre en cours s'affiche pour les stations de Radio France.",
+  "description": "Les radios web françaises en direct dans un vieux poste en pixel art : France Inter, franceinfo, France Culture, FIP et ses webradios, Mouv', France Musique, RFI, Nova, TSF Jazz, Radio Classique, Oui FM, Skyrock… 26 stations par genre, favoris, volume et minuterie d'arrêt. Le son continue si tu changes d'onglet. Le titre en cours s'affiche pour les stations de Radio France. Avec Radio Ado installée, elle devient une station du poste, habillé en bleu avec une fleur.",
   "icon": "icon.png",
   "entry": "index.js",
   "view": "radio",
@@ -20,6 +20,9 @@
   "system": false,
   "dependencies": {},
   "sdk": "2.1.0",
+  "uses": [
+    "neodex.radioado"
+  ],
   "permissions": [
     "storage",
     "network"

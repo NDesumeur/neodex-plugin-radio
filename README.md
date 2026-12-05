@@ -4,6 +4,10 @@ Les radios web françaises en direct, dans un vieux poste en pixel art.
 
 *English version: [README.en.md](README.en.md)*
 
+## Radio Ado (nouveau en 1.3.0)
+
+Quand le plugin Radio Ado est installé, **Radio Ado devient une station du poste**, en tête de la liste. Le poste prend un habillage bleu avec une fleur, et la radio d'Ado joue directement dedans : la même chanson que tout le monde, au même moment, avec son titre sur l'écran. Une autre station ou **Couper** l'éteint. Pour afficher le titre, Radio demande une fois le droit de lire la liste de Radio Ado. Il faut NeoDex 3.5.0 ou plus (avant, la carte ouvre Radio Ado).
+
 ## Les radios du monde (nouveau en 1.2.0)
 
 Recherche dans Radio-Browser (plus de 50 000 radios) : nom, ville ou style ; les radios écoutées rejoignent ta liste. La radio continue onglet fermé.

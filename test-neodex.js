@@ -36,5 +36,22 @@ module.exports = async ({ pj, js, sleep }) => {
   await js(`(closeTab(tabs.find(t => t.url === 'plugin:neodex.radio')), 0)`); await sleep(2200);
   if (await js(`[...pluginFrames.values()].some(e => e.id === 'neodex.radio' && !e.widget)`)) throw new Error('onglet fermé : la radio tourne encore');
   await js(`(newTab('plugin:neodex.radio'), 0)`); await sleep(1500);
-  return first + ' (« ' + now + ' ») a joué ' + s.t.toFixed(1) + ' s, puis ' + s2.st + ' · monde : ' + world + ' a joué ' + w.t.toFixed(1) + ' s';
+  // 1.3.0 : avec Radio Ado installée, sa station est en tête ; un clic l'allume dans le poste (habillage bleu), un autre l'éteint ; sans elle, pas de station
+  const adoIn = await js(`!!APPS['plugin:neodex.radioado']`);
+  for (let i = 0; i < 10 && (await state()).ado !== adoIn; i++) await sleep(300);
+  const adoCard = await pj(`document.querySelector('#raList .raCard')?.classList.contains('raAdo') || false`);
+  if (adoCard !== adoIn) throw new Error('station Radio Ado : ' + adoCard + ', installée : ' + adoIn);
+  if (adoIn) {
+    await pj(`document.querySelector('#raList .raAdo').click(), 0`);
+    let a; for (let i = 0; i < 10; i++) { await sleep(300); a = await state(); if (a.adoOn) break; }
+    if (!a.adoOn || a.playing) throw new Error("station Radio Ado : ne s'allume pas · " + JSON.stringify(a));
+    if (!await pj(`document.querySelector('#raList .raAdo').classList.contains('main')`)) throw new Error('station Radio Ado : pas marquée');
+    if (!await js(`pluginLoaded.has('neodex.radioado')`)) throw new Error("Radio Ado n'a pas été lancée en arrière-plan");
+    if (await js(`tabs.some(t => t.url === 'plugin:neodex.radioado')`)) throw new Error('Radio Ado ouverte dans un onglet au lieu du poste');
+    const blue = await pj(`(() => { const d = document.getElementById('raCanvas').getContext('2d').getImageData(20, 60, 1, 1).data; return d[2] > d[0]; })()`);
+    if (!blue) throw new Error("le poste n'est pas habillé en bleu");
+    await pj(`document.getElementById('raPlay').click(), 0`); await sleep(400);
+    if ((await state()).adoOn) throw new Error('station Radio Ado : ne se coupe pas');
+  }
+  return (adoIn ? 'station Radio Ado ok · ' : '') + first + ' (« ' + now + ' ») a joué ' + s.t.toFixed(1) + ' s, puis ' + s2.st + ' · monde : ' + world + ' a joué ' + w.t.toFixed(1) + ' s';
 };
